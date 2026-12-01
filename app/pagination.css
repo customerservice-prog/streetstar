@@ -5,7 +5,7 @@
 .viral-search-submit:hover{background:#ff434b}
 .viral-search-submit:focus-visible{outline:2px solid #fff;outline-offset:3px}
 .viral-pagination{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:8px;padding:30px 12px 6px}
-.viral-pagination a,.viral-pagination span{display:inline-flex;align-items:center;justify-content:center;min-width:42px;min-height:42px;padding:8px 13px;border:1px solid #555361;border-radius:9px;color:#eee8e9;font:750 13px Arial,sans-serif;text-decoration:none}
+.viral-pagination a,.viral-pagination span{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;padding:8px 13px;border:1px solid #555361;border-radius:9px;color:#eee8e9;font:750 13px Arial,sans-serif;text-decoration:none}
 .viral-pagination a:hover{background:#412126;border-color:#ff777e;color:#fff}
 .viral-pagination a:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .viral-pagination .is-current{background:#e93641;color:#fff;border-color:#f36d78;cursor:default}
@@ -16,5 +16,5 @@
   .viral-search-form{width:100%}
   .viral-search-submit{padding:0 12px;font-size:10px}
   .viral-pagination{gap:5px}
-  .viral-pagination a,.viral-pagination span{min-width:39px;min-height:42px;padding:7px 9px;font-size:11px}
+  .viral-pagination a,.viral-pagination span{min-width:44px;min-height:44px;padding:7px 9px;font-size:11px}
 }

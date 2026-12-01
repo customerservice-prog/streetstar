@@ -63,10 +63,11 @@ export async function POST(req: NextRequest) {
   if(!client)return NextResponse.json({error:"Database unavailable."},{status:503});
   try{
     await client.query("BEGIN");
+    await client.query("SELECT pg_advisory_xact_lock(hashtext('streetstar:video-publication'))");
     const shouldFeature=d.featured&&d.status==="published";
     if(shouldFeature)await client.query("UPDATE videos SET featured=FALSE WHERE featured=TRUE");
     const result=await client.query(
-      "INSERT INTO videos (slug,title,artist,description,category,video_url,poster_url,featured,status) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING id,slug",
+      "INSERT INTO videos (slug,title,artist,description,category,video_url,poster_url,featured,status,published_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,CASE WHEN $9='published' THEN NOW() ELSE NULL END) RETURNING id,slug",
       [slug,d.title,d.artist,d.description,d.category,d.videoUrl,posterUrl,shouldFeature,d.status]
     );
     await client.query("COMMIT");
@@ -87,11 +88,19 @@ export async function PATCH(req: NextRequest) {
   if(!client)return NextResponse.json({error:"Database unavailable."},{status:503});
   try {
     await client.query("BEGIN");
+    await client.query("SELECT pg_advisory_xact_lock(hashtext('streetstar:video-publication'))");
     // There is exactly one homepage feature at a time, chosen by the owner.
     if(data.data.featured===true)
       await client.query("UPDATE videos SET featured = FALSE WHERE featured = TRUE AND id <> $1",[data.data.id]);
     const result=await client.query(
-      "UPDATE videos SET status = CASE WHEN $2::boolean=TRUE THEN 'published' ELSE COALESCE($1,status) END, featured = CASE WHEN $1::text='draft' THEN FALSE ELSE COALESCE($2,featured) END WHERE id=$3 RETURNING id",
+      `UPDATE videos SET
+         status = CASE WHEN $1::text='draft' THEN 'draft' WHEN $2::boolean=TRUE THEN 'published' ELSE COALESCE($1,status) END,
+         featured = CASE WHEN $1::text='draft' THEN FALSE ELSE COALESCE($2,featured) END,
+         published_at = CASE WHEN $1::text='draft' THEN NULL
+           WHEN status='draft' AND ($1::text='published' OR $2::boolean=TRUE) THEN NOW()
+           ELSE published_at END,
+         publication_batch_key = CASE WHEN $1::text='draft' OR status='draft' THEN NULL ELSE publication_batch_key END
+       WHERE id=$3 RETURNING id`,
       [data.data.status ?? null, data.data.featured ?? null, data.data.id]
     );
     if(!result.rowCount)throw new Error("Video not found.");

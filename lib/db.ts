@@ -1,5 +1,6 @@
 import { Pool } from "pg";
 import { demoStories, type Story } from "@/lib/content";
+import { VIDEOS_PER_PAGE, normalizeVideoPage } from "@/lib/pagination";
 
 declare global {
   // eslint-disable-next-line no-var
@@ -26,7 +27,7 @@ export function database(): Pool {
 type StoryRow = {
   slug: string; title: string; artist: string; description: string;
   category: string; video_url: string; poster_url: string;
-  featured: boolean; plays: number; created_at: Date | string;
+  featured: boolean; plays: number; created_at: Date | string; published_at?: Date | string | null;
 };
 
 function mapStory(row: StoryRow): Story {
@@ -40,11 +41,11 @@ function mapStory(row: StoryRow): Story {
     posterUrl: row.poster_url,
     featured: row.featured,
     plays: Number(row.plays || 0),
-    createdAt: new Date(row.created_at).toISOString()
+    createdAt: new Date(row.published_at || row.created_at).toISOString()
   };
 }
 
-export const VIDEOS_PER_PAGE = 24;
+export { VIDEOS_PER_PAGE } from "@/lib/pagination";
 export type VideoPage = { stories: Story[]; total: number; page: number; pageCount: number };
 
 export type VideoQuery = {
@@ -54,13 +55,13 @@ export type VideoQuery = {
 export async function getStoriesPage({
   category = "All", search = "", sort = "newest", page = 1
 }: VideoQuery = {}): Promise<VideoPage> {
-  const safePage = Number.isSafeInteger(page) ? Math.min(Math.max(page, 1), 100000) : 1;
+  const safePage = normalizeVideoPage(page);
   const query = search.trim().slice(0, 100).toLowerCase();
   const matches = (story: Story) => (category === "All" || story.category === category)
     && (!query || [story.title,story.artist,story.description,story.category].join(" ").toLowerCase().includes(query));
   const demoPage = (): VideoPage => {
     const all = demoStories.filter(matches).sort((a,b) =>
-      sort === "az" ? a.title.localeCompare(b.title) : Date.parse(b.createdAt) - Date.parse(a.createdAt));
+      sort === "az" ? a.title.localeCompare(b.title) : Date.parse(b.createdAt) - Date.parse(a.createdAt) || b.slug.localeCompare(a.slug));
     const pageCount = Math.max(1, Math.ceil(all.length / VIDEOS_PER_PAGE));
     const current = Math.min(safePage, pageCount);
     return {stories: all.slice((current-1)*VIDEOS_PER_PAGE,current*VIDEOS_PER_PAGE),
@@ -87,9 +88,9 @@ export async function getStoriesPage({
   const pageCount = Math.max(1,Math.ceil(total / VIDEOS_PER_PAGE));
   const current = Math.min(safePage,pageCount);
   params.push(VIDEOS_PER_PAGE,(current - 1) * VIDEOS_PER_PAGE);
-  const order = sort === "az" ? "title ASC, id DESC" : "created_at DESC, id DESC";
+  const order = sort === "az" ? "title ASC, id DESC" : "COALESCE(published_at, created_at) DESC, id DESC";
   const result = await pool.query<StoryRow>(
-    `SELECT slug,title,artist,description,category,video_url,poster_url,featured,created_at,COALESCE((SELECT COUNT(*) FROM video_play_events p WHERE p.video_slug=videos.slug),0)::integer AS plays
+    `SELECT slug,title,artist,description,category,video_url,poster_url,featured,created_at,published_at,COALESCE((SELECT COUNT(*) FROM video_play_events p WHERE p.video_slug=videos.slug),0)::integer AS plays
      FROM videos WHERE ${where} ORDER BY ${order}
      LIMIT $${params.length - 1} OFFSET $${params.length}`,params);
   return {stories:result.rows.map(mapStory),total,page:current,pageCount};
@@ -99,7 +100,7 @@ export async function getStoriesPage({
 export async function getStories(): Promise<Story[]> {
   if (!hasDatabase()) return demoStories;
   const result = await database().query<StoryRow>(
-    "SELECT slug,title,artist,description,category,video_url,poster_url,featured,created_at,COALESCE((SELECT COUNT(*) FROM video_play_events p WHERE p.video_slug=videos.slug),0)::integer AS plays FROM videos WHERE status = 'published' ORDER BY featured DESC,created_at DESC LIMIT 16");
+    "SELECT slug,title,artist,description,category,video_url,poster_url,featured,created_at,published_at,COALESCE((SELECT COUNT(*) FROM video_play_events p WHERE p.video_slug=videos.slug),0)::integer AS plays FROM videos WHERE status = 'published' ORDER BY featured DESC,COALESCE(published_at,created_at) DESC,id DESC LIMIT 16");
   return result.rows.length ? result.rows.map(mapStory) : demoStories;
 }
 
@@ -107,7 +108,7 @@ export async function getStories(): Promise<Story[]> {
 export async function getStory(slug: string): Promise<Story | undefined> {
   if (!hasDatabase()) return demoStories.find(story=>story.slug===slug);
   const result = await database().query<StoryRow>(
-    "SELECT slug,title,artist,description,category,video_url,poster_url,featured,created_at,COALESCE((SELECT COUNT(*) FROM video_play_events p WHERE p.video_slug=videos.slug),0)::integer AS plays FROM videos WHERE slug = $1 AND status = 'published' LIMIT 1",
+    "SELECT slug,title,artist,description,category,video_url,poster_url,featured,created_at,published_at,COALESCE((SELECT COUNT(*) FROM video_play_events p WHERE p.video_slug=videos.slug),0)::integer AS plays FROM videos WHERE slug = $1 AND status = 'published' LIMIT 1",
     [slug]);
   return result.rows[0] ? mapStory(result.rows[0]) : undefined;
 }
@@ -116,9 +117,9 @@ export async function getRelatedStories(story: Story, limit = 3): Promise<Story[
   if (!hasDatabase()) return demoStories.filter(item=>item.slug !== story.slug)
     .sort((a,b)=>Number(b.category===story.category)-Number(a.category===story.category)).slice(0,limit);
   const result = await database().query<StoryRow>(
-    `SELECT slug,title,artist,description,category,video_url,poster_url,featured,created_at,COALESCE((SELECT COUNT(*) FROM video_play_events p WHERE p.video_slug=videos.slug),0)::integer AS plays
+    `SELECT slug,title,artist,description,category,video_url,poster_url,featured,created_at,published_at,COALESCE((SELECT COUNT(*) FROM video_play_events p WHERE p.video_slug=videos.slug),0)::integer AS plays
      FROM videos WHERE status = 'published' AND slug <> $1
-     ORDER BY (category = $2) DESC, created_at DESC LIMIT $3`,[story.slug,story.category,limit]);
+     ORDER BY (category = $2) DESC, COALESCE(published_at,created_at) DESC,id DESC LIMIT $3`,[story.slug,story.category,limit]);
   return result.rows.map(mapStory);
 }
 
@@ -126,7 +127,7 @@ export async function getStoriesBySlugs(slugs: string[]): Promise<Story[]> {
   if (!slugs.length) return [];
   if (!hasDatabase()) return demoStories.filter(story=>slugs.includes(story.slug));
   const result = await database().query<StoryRow>(
-    "SELECT slug,title,artist,description,category,video_url,poster_url,featured,created_at,COALESCE((SELECT COUNT(*) FROM video_play_events p WHERE p.video_slug=videos.slug),0)::integer AS plays FROM videos WHERE status = 'published' AND slug = ANY($1::text[])",
+    "SELECT slug,title,artist,description,category,video_url,poster_url,featured,created_at,published_at,COALESCE((SELECT COUNT(*) FROM video_play_events p WHERE p.video_slug=videos.slug),0)::integer AS plays FROM videos WHERE status = 'published' AND slug = ANY($1::text[])",
     [slugs.slice(0,100)]);
   return result.rows.map(mapStory);
 }

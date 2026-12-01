@@ -3,6 +3,8 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  // Keep builds within the memory available to the small publishing service.
+  experimental: { cpus: 1 },
   async headers() {
     return [
       {

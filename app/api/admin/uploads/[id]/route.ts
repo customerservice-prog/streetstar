@@ -16,10 +16,24 @@ export async function GET(_req:NextRequest,{params}:Params){
   if(!await isAdmin())return NextResponse.json({error:"Unauthorized"},{status:401});
   const {id}=await params;
   if(!validUploadId(id))return NextResponse.json({error:"Invalid upload."},{status:400});
+  const completed=await database().query<{slug:string}>(
+    "SELECT slug FROM videos WHERE source_upload_id=$1",[id]
+  ).catch(()=>null);
+  if(!completed)return NextResponse.json({error:"Could not check upload status. Retry this upload."},{status:503});
+  if(completed?.rows[0]){
+    // The completed file lives at its permanent slug; never recreate or remove
+    // it when an interrupted browser asks to resume this upload ID.
+    return NextResponse.json({ok:true,completed:true,slug:completed.rows[0].slug},{
+      headers:{"Cache-Control":"no-store"}
+    });
+  }
   const result=await database().query<Session>(
     "SELECT id,extension,size_bytes,received_bytes,created_at FROM viral_media_uploads WHERE id=$1",[id]
   ).catch(()=>null);
+  if(!result)return NextResponse.json({error:"Could not check upload status. Retry this upload."},{status:503});
   if(!result?.rows[0])return NextResponse.json({error:"Upload not found."},{status:404});
+  if(Date.now()-new Date(result.rows[0].created_at).getTime()>24*3600*1000)
+    return NextResponse.json({error:"Upload expired; start again."},{status:410});
   return NextResponse.json({ok:true,received:Number(result.rows[0].received_bytes),size:Number(result.rows[0].size_bytes)},{
     headers:{"Cache-Control":"no-store"}
   });

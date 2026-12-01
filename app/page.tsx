@@ -1,6 +1,7 @@
 import { HomeFeed } from "@/components/home-feed";
 import { categories } from "@/lib/content";
 import { getStories, getStoriesPage, getStoriesBySlugs } from "@/lib/db";
+import { normalizeVideoPage } from "@/lib/pagination";
 import { getTrending } from "@/lib/trending";
 
 export const dynamic = "force-dynamic";
@@ -12,7 +13,7 @@ export default async function HomePage({searchParams}:Props) {
   const category=categories.includes(params.category as typeof categories[number]) ? params.category! : "All";
   const search=(params.q||"").slice(0,100).trim();
   const sort=params.sort === "az" ? "az" : "newest";
-  const requestedPage=Math.min(100000,Math.max(1,Number.parseInt(params.page||"1",10)||1));
+  const requestedPage=normalizeVideoPage(params.page);
   const [library,featured,trending] = await Promise.all([
     getStoriesPage({category,search,sort,page:requestedPage}),
     getStories(),

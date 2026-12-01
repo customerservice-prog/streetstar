@@ -13,6 +13,7 @@ import { VideoCard } from "@/components/video-card";
 import { AutoPoster } from "@/components/auto-poster";
 import { TrendingPreview } from "@/components/trending-preview";
 import type { TrendingRow } from "@/lib/trending";
+import { VIDEOS_PER_PAGE, videoPageNumbers } from "@/lib/pagination";
 
 export function HomeFeed({ stories,spotlight,trending=[],trendingStories=[],total,page,pageCount,initialCategory,initialSearch,initialSort }: {
   stories:Story[];spotlight:Story[];trending?:TrendingRow[];trendingStories?:Story[];
@@ -33,7 +34,7 @@ export function HomeFeed({ stories,spotlight,trending=[],trendingStories=[],tota
   const leadHeading=words.length>=5 ? words.slice(0,-2).join(" ") : lead?.title || "";
   const leadAccent=words.length>=5 ? words.slice(-2).join(" ") : "";
   const nextUp=spotlight.filter(item=>item.slug!==lead?.slug).slice(0,2);
-  // Server-side filtering and 24-item pagination: no thousands of videos in browser memory.
+  // Fetch ten stories at a time, even as the archive grows.
   const filtered=stories;
   const pageUrl=(pageNumber:number,categoryValue=category,searchValue=search,sortValue=sort)=>{
     const params=new URLSearchParams();
@@ -46,8 +47,10 @@ export function HomeFeed({ stories,spotlight,trending=[],trendingStories=[],tota
   };
   const applyCategory=(next:string)=>{setCategory(next);router.push(pageUrl(1,next));};
   const submitSearch=()=>router.push(pageUrl(1,category,search));
-  const firstPage=Math.max(1,Math.min(pageCount-4,page-2));
-  const pageNumbers=Array.from({length:Math.min(pageCount,5)},(_,i)=>firstPage+i);
+  const pageNumbers=videoPageNumbers(page,pageCount);
+  const firstPage=pageNumbers[0];
+  const rangeStart=total ? (page-1)*VIDEOS_PER_PAGE+1 : 0;
+  const rangeEnd=Math.min(page*VIDEOS_PER_PAGE,total);
 
   return (
     <main className="streetstar-home streetstar-v3">
@@ -145,20 +148,20 @@ export function HomeFeed({ stories,spotlight,trending=[],trendingStories=[],tota
           </div>
         </div>
 
-        <div className="v3-feed-head" id="latest"><span><Clapperboard size={18}/> ÚLTIMOS VIDEOS</span><span>{total.toLocaleString("es-DO")} {total === 1 ? "VIDEO" : "VIDEOS"} · PÁGINA {page} DE {pageCount}</span></div>
+        <div className="v3-feed-head" id="latest"><span><Clapperboard size={18}/> {sort==="az" ? "VIDEOS A–Z" : "ÚLTIMOS VIDEOS"}</span><span aria-live="polite">{rangeStart}–{rangeEnd} DE {total.toLocaleString("es-DO")} {total === 1 ? "VIDEO" : "VIDEOS"} · PÁGINA {page} DE {pageCount}</span></div>
         {filtered.length ?
           <div className="video-grid v3-video-grid">
-            {filtered.map((story, index) => <VideoCard story={story} key={story.slug} index={(page-1)*24+index}/>)}
+            {filtered.map((story, index) => <VideoCard story={story} key={story.slug} index={(page-1)*VIDEOS_PER_PAGE+index}/>)}
           </div>
           : <div className="no-results"><Search size={37}/><h3>NO ENCONTRAMOS VIDEOS</h3><p>Prueba otra categoría o búsqueda.</p><button className="button button-outline" onClick={() => {setSearch("");setCategory("All");setSort("newest");router.push("/#discover");}}>LIMPIAR FILTROS</button></div>}
-        {pageCount>1 && <nav className="viral-pagination" aria-label="Páginas de videos">
-          {page>1 ? <Link href={pageUrl(page-1)}>← ANTERIOR</Link> : <span className="is-disabled">← ANTERIOR</span>}
-          {firstPage>1 && <span aria-hidden="true">…</span>}
-          {pageNumbers.map(n=><Link key={n} href={pageUrl(n)} aria-current={n===page?"page":undefined} className={n===page?"is-current":""}>{n}</Link>)}
-          {pageNumbers[pageNumbers.length-1]<pageCount && <span aria-hidden="true">…</span>}
-          {page<pageCount ? <Link href={pageUrl(page+1)}>SIGUIENTE →</Link> : <span className="is-disabled">SIGUIENTE →</span>}
+        {total>0 && <nav className="viral-pagination" aria-label="Páginas de videos">
+          {page>1 ? <Link href={pageUrl(page-1)} rel="prev">← ANTERIOR</Link> : <span className="is-disabled" aria-disabled="true">← ANTERIOR</span>}
+          {firstPage>1 && <><Link href={pageUrl(1)} aria-label="Primera página">1</Link>{firstPage>2&&<span aria-hidden="true">…</span>}</>}
+          {pageNumbers.map(n=><Link key={n} href={pageUrl(n)} aria-label={"Página "+n} aria-current={n===page?"page":undefined} className={n===page?"is-current":""}>{n}</Link>)}
+          {pageNumbers[pageNumbers.length-1]<pageCount && <>{pageNumbers[pageNumbers.length-1]<pageCount-1&&<span aria-hidden="true">…</span>}<Link href={pageUrl(pageCount)} aria-label={"Última página, "+pageCount}>{pageCount}</Link></>}
+          {page<pageCount ? <Link href={pageUrl(page+1)} rel="next">SIGUIENTE →</Link> : <span className="is-disabled" aria-disabled="true">SIGUIENTE →</span>}
         </nav>}
-        {pageCount>1 && <p className="viral-pagination-note">24 videos por página · Búsqueda en toda la biblioteca</p>}
+        <p className="viral-pagination-note">{VIDEOS_PER_PAGE} videos por página · {sort==="newest" ? "Más recientes primero" : "Orden alfabético"} · Búsqueda en toda la biblioteca</p>
       </section>
 
       <section className="container v3-creator">

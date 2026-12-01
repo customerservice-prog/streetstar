@@ -36,8 +36,19 @@ export async function POST(req:NextRequest,{params}:Params){
   let fromVideo="",toVideo="",fromPoster="",toPoster="";
   let videoMoved=false,posterMoved=false,committed=false;
   try{
-    await prepareStorage();
     await client.query("BEGIN");
+    await client.query("SELECT pg_advisory_xact_lock(hashtext('streetstar:video-publication'))");
+    // A successful completion may lose its HTTP response. The upload ID is a
+    // durable receipt, so retrying returns the same video without another insert.
+    const existing=await client.query(
+      'SELECT id,slug,status,featured,poster_url AS "posterUrl",video_url AS "videoUrl" FROM videos WHERE source_upload_id=$1',
+      [id]
+    );
+    if(existing.rows[0]){
+      await client.query("COMMIT");committed=true;
+      return NextResponse.json({ok:true,replayed:true,video:existing.rows[0]});
+    }
+    await prepareStorage();
     const result=await client.query<Session>(
       "SELECT filename,extension,size_bytes,received_bytes,created_at FROM viral_media_uploads WHERE id=$1 FOR UPDATE",[id]
     );
@@ -65,8 +76,8 @@ export async function POST(req:NextRequest,{params}:Params){
     if(v.featured&&v.status==="published")
       await client.query("UPDATE videos SET featured=FALSE WHERE featured=TRUE");
     const created=await client.query<{id:string;slug:string}>(
-      "INSERT INTO videos(slug,title,artist,description,category,video_url,poster_url,featured,status) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING id,slug",
-      [slug,v.title,v.artist,v.description,v.category,videoUrl,posterUrl,v.featured&&v.status==="published",v.status]
+      "INSERT INTO videos(slug,title,artist,description,category,video_url,poster_url,featured,status,published_at,source_upload_id) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,CASE WHEN $9='published' THEN NOW() ELSE NULL END,$10) RETURNING id,slug",
+      [slug,v.title,v.artist,v.description,v.category,videoUrl,posterUrl,v.featured&&v.status==="published",v.status,id]
     );
     await client.query("DELETE FROM viral_media_uploads WHERE id=$1",[id]);
     await client.query("COMMIT");committed=true;
