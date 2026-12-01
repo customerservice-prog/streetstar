@@ -17,7 +17,7 @@ const docker=read("Dockerfile");
 const startup=read("scripts/start-streetstar.sh");
 const auth=read("lib/auth.ts");
 const layout=read("app/layout.tsx");
-assert.match(dashboard,/QUICK UPLOAD/,"Default admin must provide quick upload");
+assert.match(dashboard,/BULK UPLOAD/,"Default admin must provide bulk upload");
 assert.match(dashboard,/AdminVideoLibrary/,"Admin needs featured-video selector");
 assert.match(uploader,/type="file"/,"Direct local video selection required");
 assert.match(uploader,/multiple/,"Support multi-select");
@@ -47,4 +47,4 @@ assert.match(docker,/start-streetstar.sh/,"Container must initialize the attache
 assert.match(startup,/exec su -p/,"Web app should run unprivileged after volume preparation");
 assert.match(auth,/partitioned/,"Owner sessions must work inside iframe");
 assert.match(layout,/admin-upload.css/,"Upload UI must load its responsive stylesheet");
-console.log("StreetStar quick upload and featured-video workflow checks passed.");
+console.log("StreetStar bulk upload and featured-video workflow checks passed.");

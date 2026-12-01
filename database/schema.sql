@@ -12,6 +12,20 @@ CREATE TABLE IF NOT EXISTS videos (
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+-- Publication time is separate from upload time: a finished batch can go live
+-- together in the owner's chosen order without changing its original records.
+ALTER TABLE videos ADD COLUMN IF NOT EXISTS published_at TIMESTAMPTZ;
+ALTER TABLE videos ADD COLUMN IF NOT EXISTS publication_batch_key TEXT;
+ALTER TABLE videos ADD COLUMN IF NOT EXISTS source_upload_id UUID;
+UPDATE videos SET published_at=created_at
+  WHERE status='published' AND published_at IS NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS videos_source_upload_id_idx
+  ON videos(source_upload_id) WHERE source_upload_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS videos_status_publication_idx
+  ON videos(status, (COALESCE(published_at,created_at)) DESC, id DESC);
+CREATE INDEX IF NOT EXISTS videos_category_publication_idx
+  ON videos(status, category, (COALESCE(published_at,created_at)) DESC, id DESC);
+
 CREATE TABLE IF NOT EXISTS submissions (
   id BIGSERIAL PRIMARY KEY,
   artist TEXT NOT NULL,

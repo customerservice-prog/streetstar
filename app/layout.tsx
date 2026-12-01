@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { SiteHeader } from "@/components/site-header";
+import { ViralPortalSync } from "@/components/viral-portal-sync";
 import "./globals.css";
 import "./editorial-v3.css";
 import "./community.css";
@@ -33,6 +35,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   return (
     <html lang="es">
       <body>
+        <Suspense fallback={null}><ViralPortalSync /></Suspense>
         <SiteHeader />
         {children}
         <footer className="site-footer">

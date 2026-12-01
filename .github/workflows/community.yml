@@ -48,6 +48,8 @@ jobs:
           node scripts/test-community.mjs
           node scripts/test-members.mjs
           node scripts/test-security.mjs
+          node scripts/test-video-batches.mjs
+          node scripts/test-video-pagination.mjs
       - name: Show server logs on failure
         if: failure()
         run: cat /tmp/streetstar-ci-server.log || true
