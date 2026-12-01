@@ -51,8 +51,11 @@ body{background:radial-gradient(ellipse 700px 400px at 87% 15%,#fa613510,transpa
   background:#372128;border-color:#fa6135;color:#fff
 }
 .card-view-count{display:inline-flex;align-items:center;gap:5px;color:#d2bbb1;font:800 10px/1 Arial,sans-serif;white-space:nowrap}
-.video-card-compact .card-quick-actions{padding:5px 8px 11px;gap:4px}
-.video-card-compact .card-quick-actions button,.video-card-compact .card-quick-actions a{font-size:9px;padding:6px;min-height:30px}
+.video-card-compact{display:block}
+.video-card-compact .video-card-main{display:grid;grid-template-columns:minmax(0,45%) minmax(0,1fr);gap:14px}
+.video-card-compact .card-copy{min-width:0;overflow-wrap:anywhere}
+.video-card-compact .card-quick-actions{padding:10px 0 0;gap:8px;flex-wrap:wrap}
+.video-card-compact .card-quick-actions button,.video-card-compact .card-quick-actions a{font-size:9px;padding:6px;min-height:44px}
 .video-card-compact .card-view-count{font-size:9px}
 @media(max-width:520px){
   .card-quick-actions{padding:0 11px 12px}
