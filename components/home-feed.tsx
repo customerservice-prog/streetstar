@@ -54,6 +54,14 @@ export function HomeFeed({ stories,spotlight,trending=[],trendingStories=[],tota
 
   return (
     <main className="streetstar-home streetstar-v3">
+      <aside className="viral-coming-notice container" role="status" aria-label="Bajo Mundo Viral en preparación">
+        <span className="viral-coming-pulse" aria-hidden="true" />
+        <div className="viral-coming-message"><span className="viral-coming-kicker">BAJO MUNDO TV · VIRAL</span>
+          <strong>PRÓXIMAMENTE <span>· COMING SOON</span></strong>
+          <p>Estamos preparando una nueva experiencia viral. Esta sección sigue en construcción.</p>
+        </div>
+        <span className="viral-coming-progress" aria-hidden="true"><span /></span>
+      </aside>
       <section className="v3-front container" id="spotlight" aria-label="Bajo Mundo TV Viral front page">
         <div className="v3-masthead">
           <span className="v3-masthead-left"><span className="v3-live-dot" /> PORTADA VIRAL <span className="v3-masthead-slash">/</span> LA CULTURA EN MOVIMIENTO</span>
