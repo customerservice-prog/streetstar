@@ -74,3 +74,117 @@ body{background:radial-gradient(ellipse 700px 400px at 87% 15%,#fa613510,transpa
 .v3-front-grid{position:relative}.v3-front-grid::after{content:"PRÓXIMAMENTE";position:absolute;z-index:5;inset:0;display:flex;align-items:center;justify-content:center;background:#0a0b0c92;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);border:1px solid #ff704b42;color:#fff;font:900 clamp(30px,6vw,78px)/1 "Barlow Condensed",Impact,sans-serif;letter-spacing:.12em;text-shadow:0 3px 16px #000}
 @keyframes viralComingPulse{50%{opacity:.58;box-shadow:0 0 0 12px #ff704b12,0 0 28px #ff704b80}}@keyframes viralComingBar{50%{transform:translateX(110%)}}@media(max-width:600px){.viral-coming-notice{padding:17px;gap:13px}.viral-coming-progress{display:none}.viral-coming-message strong span{display:block;vertical-align:initial;margin-top:4px}.v3-video-grid::after{font-size:29px;letter-spacing:.05em}}
 @media(prefers-reduced-motion:reduce){.viral-coming-pulse,.viral-coming-progress span{animation:none}}
+
+/* Mobile pass for the separate Bajo Mundo Viral service.
+   Keep the ten-per-page archive, public watch routes and Coming Soon state. */
+@media(max-width:620px){
+  .bajo-announcement{height:29px;min-height:29px;padding-inline:10px}
+  .bajo-announcement .announcement-end{display:none}
+  .bajo-announcement .announcement-start{font-size:9px;letter-spacing:.05em}
+  .site-header-premium .header-row{
+    min-width:0;height:68px;gap:6px;justify-content:space-between
+  }
+  .site-header-premium .bajo-brand{
+    display:inline-flex!important;align-items:center;flex:0 1 auto;
+    gap:6px!important;min-width:0;max-width:calc(100% - 134px);
+    overflow:hidden;white-space:nowrap
+  }
+  .site-header-premium .bajo-official-logo{
+    width:45px!important;height:45px!important;flex:0 0 45px
+  }
+  .site-header-premium .bajo-brand-words{
+    min-width:0;font-size:15px;line-height:1.02;letter-spacing:0;
+    overflow:hidden;text-overflow:ellipsis
+  }
+  .site-header-premium .bajo-brand-words small{
+    font-size:8px;letter-spacing:.13em;margin-top:4px
+  }
+  .site-header-premium .header-actions{gap:6px;flex:none}
+  .site-header-premium .header-search{width:39px;height:39px}
+  .site-header-premium .mobile-menu summary{
+    width:43px;height:43px;border-radius:10px
+  }
+  .site-header-premium .mobile-menu-items{
+    min-width:min(260px,calc(100vw - 22px));max-width:calc(100vw - 22px);
+    border-radius:12px;padding:11px;
+  }
+  .site-header-premium .mobile-menu-items a{min-height:44px;align-items:center}
+  .showcase-headline{font-size:clamp(55px,14vw,81px);line-height:.9}
+  .spotlight-heading h2{font-size:clamp(43px,11vw,63px)}
+  .discover-heading h2{font-size:clamp(45px,11vw,69px);line-height:.94}
+  .discover-premium .feed-toolbar{padding:13px;border-radius:12px;gap:11px}
+  .discover-premium .filter-chip{
+    min-height:44px;padding:10px 13px;border-radius:8px
+  }
+  .discover-premium .feed-search,.discover-premium .sort-control{
+    min-height:44px;border-radius:8px;max-width:100%
+  }
+  .discover-premium .v3-video-grid{
+    display:grid;grid-template-columns:minmax(0,1fr)!important;
+    gap:20px!important;min-width:0
+  }
+  .v3-video-grid .video-card-premium{
+    min-width:0;border-radius:12px;padding:7px 7px 0;
+    box-shadow:0 14px 38px #0005;
+    overflow:hidden
+  }
+  .v3-video-grid .video-card-premium .card-art{
+    aspect-ratio:16/10;border-radius:8px
+  }
+  .v3-video-grid .video-card-premium .card-copy{padding:15px 12px 12px}
+  .v3-video-grid .video-card-premium .card-copy h3{
+    font-size:clamp(29px,8vw,38px);line-height:1.04;
+    margin:10px 0 16px;min-height:0;overflow-wrap:anywhere
+  }
+  .v3-video-grid .video-card-premium .card-meta{
+    font-size:10px;line-height:1.5;flex-wrap:wrap
+  }
+  .v3-video-grid .video-card-premium .card-bottom{padding-top:11px}
+  .v3-video-grid .video-card-premium .card-watch,.v3-video-grid .card-view-count{
+    font-size:10px
+  }
+  .v3-video-grid .card-quick-actions{
+    display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:9px;padding:0 12px 14px
+  }
+  .v3-video-grid .card-quick-actions button,
+  .v3-video-grid .card-quick-actions a{
+    width:100%;min-width:0;min-height:44px;padding:9px 8px;
+    border-radius:8px;gap:6px;white-space:nowrap;
+    font:800 10px/1.2 Arial,sans-serif;letter-spacing:.01em
+  }
+  .viral-coming-notice{
+    display:flex;align-items:flex-start;gap:12px;
+    padding:17px 14px;margin:18px auto 12px;border-radius:13px
+  }
+  .viral-coming-pulse{flex:0 0 10px;width:10px;height:10px;margin-top:7px}
+  .viral-coming-message{gap:5px}
+  .viral-coming-message strong{
+    font-size:clamp(23px,6.4vw,31px);line-height:1.06
+  }
+  .viral-coming-message strong span{display:block;margin-top:5px;font-size:.55em}
+  .viral-coming-message p{font-size:12px;line-height:1.55}
+  .v3-video-grid::after{
+    font-size:clamp(24px,7vw,35px);letter-spacing:.045em;
+    padding:18px;backdrop-filter:blur(3px);
+    -webkit-backdrop-filter:blur(3px);border-radius:12px
+  }
+}
+@media(max-width:365px){
+  .site-header-premium .bajo-brand{max-width:calc(100% - 125px)}
+  .site-header-premium .bajo-official-logo{
+    width:39px!important;height:39px!important;flex-basis:39px
+  }
+  .site-header-premium .bajo-brand-words{font-size:14px}
+  .site-header-premium .header-actions{gap:4px}
+  .site-header-premium .header-search{width:36px;height:36px}
+  .site-header-premium .mobile-menu summary{width:41px;height:41px}
+  .v3-video-grid .card-quick-actions button,
+  .v3-video-grid .card-quick-actions a{font-size:9px;padding-inline:6px}
+  .v3-video-grid .video-card-premium .card-copy h3{font-size:29px}
+}
+@media(prefers-reduced-motion:reduce){
+  .v3-video-grid .video-card-premium,.v3-video-grid .card-quick-actions button{
+    transition:none!important
+  }
+}
